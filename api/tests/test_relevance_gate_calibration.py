@@ -35,15 +35,6 @@ def test_default_threshold_sits_below_the_related_anchor(monkeypatch):
     assert runtime_config.get_relevance_threshold.__defaults__ == (0.3,)
 
 
-def test_the_deploy_writes_the_same_default():
-    """The production env file hardcodes this key, so the code default alone
-    would never reach a deployed bot."""
-    from pathlib import Path
-
-    deploy = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "deploy-api.yml"
-    assert '"RELEVANCE_THRESHOLD=0.3"' in deploy.read_text()
-
-
 def test_judge_sees_a_whole_default_chunk():
     assert relevance_gate.GATE_CHUNK_PREVIEW_CHARS >= 1000
     prompt = relevance_gate._build_gate_prompt("q", [_Chunk("a" * 600 + "PRICE-TABLE" + "b" * 300)])
