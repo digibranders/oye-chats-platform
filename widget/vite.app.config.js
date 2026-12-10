@@ -71,7 +71,7 @@ export default defineConfig({
           if (id.includes('/i18n/locales/')) {
             return null
           }
-          // Sentry is heavy and only loaded on first error or when OYECHATS_DEBUG=true.
+          // Sentry is heavy and only loaded on first error.
           if (id.includes('node_modules/@sentry/')) {
             return 'sentry'
           }

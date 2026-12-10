@@ -1,4 +1,5 @@
 import React from 'react';
+import { reportError } from '../lib/errorReporting';
 
 /**
  * Error boundary for the embedded widget.
@@ -35,14 +36,7 @@ class ErrorBoundary extends React.Component {
     componentDidCatch(error, info) {
         const label = this.props.label ? ` [${this.props.label}]` : '';
         console.error(`[OyeChats] error boundary${label} caught:`, error, info?.componentStack);
-        // Report to Sentry if the host page (or our own lazy loader) has it.
-        if (typeof window !== 'undefined' && window.Sentry?.captureException) {
-            try {
-                window.Sentry.captureException(error, { tags: { boundary: this.props.label || 'root' } });
-            } catch {
-                /* never let error reporting throw inside the boundary */
-            }
-        }
+        void reportError(error, { boundary: this.props.label || 'root' });
         if (typeof this.props.onError === 'function') {
             try {
                 this.props.onError(error, info);

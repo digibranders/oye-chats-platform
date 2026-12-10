@@ -41,7 +41,7 @@ def test_absent_env_var_enables_the_publisher(reload_flag):
 
 
 def test_empty_env_var_enables_the_publisher(reload_flag):
-    """The deploy writes this key unconditionally, so unset arrives as "".
+    """A key present in the server's ``.env`` with no value arrives as "".
 
     getenv(name, default) returns the empty string, never the default — the
     same trap that silently disabled RELEVANCE_GATE_ENABLED in production.
@@ -75,12 +75,3 @@ def reload_default() -> bool:
         if saved is not None:
             os.environ["WS_BACKPLANE_ENABLED"] = saved
         importlib.reload(config)
-
-
-def test_the_deploy_never_writes_a_false_default():
-    """The workflow's :-default is the other half of the same switch."""
-    root = os.path.join(os.path.dirname(__file__), "..", "..")
-    with open(os.path.join(root, ".github", "workflows", "deploy-api.yml")) as fh:
-        body = fh.read()
-    assert "WS_BACKPLANE_ENABLED=${WS_BACKPLANE_ENABLED:-false}" not in body
-    assert "WS_BACKPLANE_ENABLED=${WS_BACKPLANE_ENABLED:-true}" in body

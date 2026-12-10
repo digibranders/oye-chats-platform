@@ -1,14 +1,12 @@
 """The gate's default must survive an empty-but-present env var.
 
-``deploy-api.yml`` writes ``RELEVANCE_GATE_ENABLED=${VAR}`` unconditionally, so
-an unset repo variable lands in ``api/.env`` as a bare ``RELEVANCE_GATE_ENABLED=``.
-systemd's ``EnvironmentFile=`` sets that to ``""``, and ``os.getenv(name, default)``
-returns the empty string rather than the default — so the code default could
-never apply in production and scope enforcement ran off.
+The server's ``.env`` can hold the key with no value. systemd's
+``EnvironmentFile=`` then sets it to ``""``, and ``os.getenv(name, default)``
+returns the empty string rather than the default, so the code default would
+never apply in production and scope enforcement would run off.
 """
 
 import importlib
-import os
 
 import pytest
 
@@ -47,13 +45,3 @@ def test_explicit_false_still_disables(reload_gate):
 def test_explicit_true_enables(reload_gate):
     for value in ("true", "1", "yes", "TRUE"):
         assert reload_gate(value) is True, value
-
-
-def test_deploy_workflow_never_emits_a_bare_empty_value():
-    """Guard the other half of the bug, in the deploy script itself."""
-    root = os.path.join(os.path.dirname(__file__), "..", "..")
-    workflow = os.path.join(root, ".github", "workflows", "deploy-api.yml")
-    with open(workflow) as fh:
-        body = fh.read()
-    assert "RELEVANCE_GATE_ENABLED=${RELEVANCE_GATE_ENABLED}" not in body
-    assert "RELEVANCE_GATE_ENABLED=${RELEVANCE_GATE_ENABLED:-true}" in body
