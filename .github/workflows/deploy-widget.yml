@@ -62,6 +62,8 @@ jobs:
           # runtime env. Unset secret => empty => Sentry stays disabled, which
           # is the safe default rather than a build failure.
           VITE_SENTRY_DSN: ${{ secrets.SENTRY_DSN_WIDGET }}
+          # Uploads source maps to Status Board during the build. Unset secret => no maps are made.
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN_WIDGET }}
 
       - name: Verify build outputs
         working-directory: widget
