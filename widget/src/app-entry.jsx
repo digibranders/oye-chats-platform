@@ -7,6 +7,7 @@ import { getController } from './widget-controller.js'
 import { getDirection, onLocaleChange, setLocale } from './i18n/i18n.js'
 import { readLocalePreference } from './services/storage-keys.js'
 import { CONTAINER_ID, ensureHost, ensureStylesheet, whenStylesheetReady } from './lib/widgetHost.js'
+import { configureErrorReporting } from './lib/errorReporting.js'
 
 // True when the page embedding the widget is a developer machine rather than a
 // deployed site, including a production widget bundle (`vite preview`) dropped
@@ -24,34 +25,14 @@ const isLocalHostname = (hostname) => {
   )
 }
 
-// Lazy-loaded only on first error or when OYECHATS_DEBUG=true.
 // Production only: dev builds and localhost-embedded widgets are skipped so
-// developer noise never reaches the Sentry project that pages on real incidents.
-const loadSentry = async () => {
-  const dsn = import.meta.env.VITE_SENTRY_DSN
-  if (!dsn || !import.meta.env.PROD) return
-  if (isLocalHostname(window.location.hostname)) return
-  try {
-    const Sentry = await import('@sentry/react')
-    Sentry.init({
-      dsn,
-      environment: import.meta.env.MODE,
-      // Errors + light tracing only, no Replay, Profiling or Logs. We are on
-      // the Sentry free plan, where blowing any one of those quotas pauses
-      // ingestion project-wide and we lose error reporting too. Replay is
-      // doubly unwanted here: this bundle runs on the CUSTOMER's page, so a
-      // replay would record their visitors, not just our widget.
-      tracesSampleRate: 0.1,
-      sendDefaultPii: false,
-    })
-  } catch (e) {
-    console.warn('[OyeChats] Sentry load failed:', e)
-  }
-}
-
-if (typeof window !== 'undefined' && window.OYECHATS_DEBUG === true) {
-  void loadSentry()
-}
+// developer noise never reaches the project that alerts on real incidents.
+configureErrorReporting({
+  dsn: import.meta.env.VITE_SENTRY_DSN,
+  enabled: Boolean(import.meta.env.PROD) && !isLocalHostname(window.location.hostname),
+  environment: import.meta.env.MODE,
+  load: () => import('@sentry/react'),
+})
 
 const VERSION = typeof __WIDGET_VERSION__ !== 'undefined' ? __WIDGET_VERSION__ : '0.0.0'
 const BUILD = typeof __WIDGET_BUILD__ !== 'undefined' ? __WIDGET_BUILD__ : 'dev'
