@@ -1,11 +1,31 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { sentryVitePlugin } from '@sentry/vite-plugin'
 import { visualizer } from 'rollup-plugin-visualizer'
 
 // App build: ESM bundle with code-splitting. Loaded dynamically by the loader IIFE.
 // Emits a manifest.json so the loader can find the hashed entry chunk at runtime.
 
 const widgetBase = process.env.VITE_WIDGET_BASE || './'
+
+/**
+ * Source maps go to Status Board so production stack traces show real source. Only a build that has the upload
+ * token produces them, and they are deleted after the upload: a map left in the output would publish the source.
+ * A failed upload warns and does not fail the build.
+ */
+const uploadToken = process.env.SENTRY_AUTH_TOKEN
+const uploadSourceMaps =
+  uploadToken &&
+  sentryVitePlugin({
+    url: process.env.SENTRY_URL || 'https://statusboard.fynix.digital',
+    org: 'status-board',
+    project: 'oyechats-widget',
+    authToken: uploadToken,
+    telemetry: false,
+    release: { create: false, finalize: false, inject: false },
+    sourcemaps: { filesToDeleteAfterUpload: ['dist/app/**/*.map'] },
+    errorHandler: (error) => console.warn('Source map upload failed:', error.message),
+  })
 
 export default defineConfig({
   plugins: [
@@ -16,6 +36,8 @@ export default defineConfig({
       brotliSize: true,
       template: 'treemap',
     }),
+    // Last, so it sees the final chunks
+    uploadSourceMaps,
   ],
   esbuild: {
     drop: ['console', 'debugger'],
@@ -25,7 +47,8 @@ export default defineConfig({
     modulePreload: { polyfill: false },
     outDir: 'dist/app',
     emptyOutDir: true,
-    sourcemap: !!process.env.VITE_SOURCEMAP,
+    // "hidden": the files carry no comment pointing at a map
+    sourcemap: uploadToken ? 'hidden' : !!process.env.VITE_SOURCEMAP,
     target: 'es2020',
     cssCodeSplit: false,
     manifest: 'manifest.json',
