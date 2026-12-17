@@ -1502,6 +1502,12 @@ async def chat_endpoint(body: ChatRequest, request: Request, bot: Bot = Depends(
     ``get_current_bot``, so the paid widget path on this same endpoint stays
     unreachable under impersonation. The kill switch is checked there too.
     """
+    # API-integrated sites (their own chat UI, no embed script) never hit the
+    # settings bootstrap, so a real visitor chat is what proves the install.
+    from app.api.bot_routes import record_widget_seen
+
+    await asyncio.to_thread(record_widget_seen, request, bot)
+
     # ── Subscription gate (widget side) ──
     # When the bot owner's trial has expired (or the subscription is
     # otherwise inactive) we return HTTP 200 with the configured offline
@@ -1671,6 +1677,12 @@ async def chat_stream_endpoint(body: ChatRequest, request: Request, bot: Bot = D
     # here, before the subscription and credit checks, because a visitor's wait
     # begins when the request lands, not when generation starts.
     started_at = time.perf_counter()
+
+    # API-integrated sites (their own chat UI, no embed script) never hit the
+    # settings bootstrap, so a real visitor chat is what proves the install.
+    from app.api.bot_routes import record_widget_seen
+
+    await asyncio.to_thread(record_widget_seen, request, bot)
 
     # ── Subscription gate (widget side) ──
     # Mirror ``/chat``. When the bot owner's subscription is inactive,

@@ -1222,17 +1222,14 @@ def _effective_language_config(bot) -> dict:
     return cfg
 
 
-@router.get("/settings/public")
-def get_bot_settings_public(request: Request, bot: Bot = Depends(get_current_bot)):
-    """
-    Public endpoint for the widget to fetch bot settings.
-    Authenticated via X-Bot-Key or X-API-Key (backward compat).
+def record_widget_seen(request: Request, bot: Bot) -> None:
+    """Stamp first install and refresh the liveness heartbeat for a genuine customer origin.
 
-    Includes the bot owner's subscription health so the widget can choose
-    to suppress the launcher (or render an offline indicator) when the
-    workspace is not serving. ``is_offline=True`` means visitors who do
-    open the widget will only get the configured ``offline_message``,
-    the chat endpoint will not run RAG.
+    Called from ``GET /bots/settings/public`` (the embed script's bootstrap) AND
+    from ``POST /chat`` / ``POST /chat/stream``. The chat calls matter because a
+    customer can integrate over the API with their own chat UI (Brandbasket's
+    contact page does) and never load the embed script, so the bootstrap never
+    fires for them. Best-effort and throttled, see the notes below.
     """
     # ── Widget install detection + liveness heartbeat ──────────────────────
     #
@@ -1317,6 +1314,21 @@ def get_bot_settings_public(request: Request, bot: Bot = Depends(get_current_bot
                         _seen_session.commit()
         except Exception:
             logger.debug("widget install/heartbeat skipped for bot_id=%s", getattr(bot, "id", None), exc_info=True)
+
+
+@router.get("/settings/public")
+def get_bot_settings_public(request: Request, bot: Bot = Depends(get_current_bot)):
+    """
+    Public endpoint for the widget to fetch bot settings.
+    Authenticated via X-Bot-Key or X-API-Key (backward compat).
+
+    Includes the bot owner's subscription health so the widget can choose
+    to suppress the launcher (or render an offline indicator) when the
+    workspace is not serving. ``is_offline=True`` means visitors who do
+    open the widget will only get the configured ``offline_message``,
+    the chat endpoint will not run RAG.
+    """
+    record_widget_seen(request, bot)
 
     # Construct backend file URL for relative logos
     logo_url = bot.bot_logo
