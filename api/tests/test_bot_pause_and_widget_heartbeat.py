@@ -1027,6 +1027,23 @@ class TestWidgetHeartbeat:
         assert result["primary_color"] == "#4F46E5"
 
 
+class TestChatCallRecordsInstall:
+    """A site with its own chat UI never loads the embed script, so the
+    settings bootstrap never fires. ``record_widget_seen`` is what ``/chat``
+    calls instead; it must stamp first install from a customer origin and
+    ignore the dashboard."""
+
+    def test_first_chat_from_a_customer_origin_stamps_install(self, monkeypatch):
+        harness = _WidgetHarness(monkeypatch, _FakeRedis())
+        harness.br.record_widget_seen(_widget_request("https://brandbasket.in"), _widget_bot(widget_installed_at=None))
+        assert harness.writes >= 1
+
+    def test_chat_from_our_own_dashboard_stamps_nothing(self, monkeypatch):
+        harness = _WidgetHarness(monkeypatch, _FakeRedis())
+        harness.br.record_widget_seen(_widget_request("http://localhost:5174"), _widget_bot(widget_installed_at=None))
+        assert harness.writes == 0
+
+
 class TestWidgetOriginIsDiagnosticOnly:
     """``widget_last_origin`` is written from a browser-forgeable header by an
     endpoint whose bot key is public. If enforcement ever consulted it, the
