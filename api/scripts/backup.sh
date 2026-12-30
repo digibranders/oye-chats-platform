@@ -29,7 +29,8 @@ VENV_PY="${OYECHATS_VENV_PY:-/opt/oyechats/platform/api/.venv/bin/python}"
 if [[ -f "$ENV_FILE" ]]; then
   while IFS= read -r line; do
     case "$line" in
-      R2_KEY_ID=* | R2_APPLICATION_KEY=* | R2_BUCKET_NAME=* | R2_ENDPOINT=*)
+      R2_KEY_ID=* | R2_APPLICATION_KEY=* | R2_BUCKET_NAME=* | R2_ENDPOINT=* | \
+        BACKUP_R2_KEY_ID=* | BACKUP_R2_APPLICATION_KEY=* | BACKUP_R2_BUCKET_NAME=*)
         export "${line?}"
         ;;
     esac
@@ -38,6 +39,12 @@ else
   echo "[$(date -Iseconds)] FATAL: env file $ENV_FILE not found" >&2
   exit 1
 fi
+
+# The app's bucket serves public files, so dumps belong in a private bucket with
+# its own token. Set the BACKUP_R2_* values to use one; same account, same endpoint.
+export R2_BUCKET_NAME="${BACKUP_R2_BUCKET_NAME:-${R2_BUCKET_NAME:-}}"
+export R2_KEY_ID="${BACKUP_R2_KEY_ID:-${R2_KEY_ID:-}}"
+export R2_APPLICATION_KEY="${BACKUP_R2_APPLICATION_KEY:-${R2_APPLICATION_KEY:-}}"
 
 # 1. Local dump
 TS="$(date +%Y%m%d-%H%M%S)"
